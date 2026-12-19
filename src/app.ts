@@ -1,9 +1,10 @@
-
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import { env } from "./config/env.js";
+import notFound from "./middlewares/notFound.js";
+import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 
 const app = express();
 
@@ -30,5 +31,8 @@ app.get("/api/health", (_req, res) => {
     environment: env.NODE_ENV,
   });
 });
+
+app.use(notFound);
+app.use(globalErrorHandler);
 
 export default app;
