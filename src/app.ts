@@ -7,6 +7,7 @@ import { toNodeHandler } from "better-auth/node";
 import { env } from "./config/env.js";
 import { auth } from "./config/auth.js";
 import sellerApplicationRoutes from "./routes/sellerApplication.routes.js";
+import adminSellerApplicationRoutes from "./routes/adminSellerApplication.routes.js";
 import notFound from "./middlewares/notFound.js";
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 
@@ -39,6 +40,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/seller-applications", sellerApplicationRoutes);
+app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 
 app.use(notFound);
 app.use(globalErrorHandler);
