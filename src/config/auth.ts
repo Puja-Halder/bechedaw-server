@@ -1,4 +1,7 @@
+
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
+import { ObjectId } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { authDatabase, authMongoClient } from "./authDatabase.js";
 import { env } from "./env.js";
@@ -48,5 +51,34 @@ export const auth = betterAuth({
         input: false,
       },
     },
+  },
+
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-up/email") {
+        return;
+      }
+
+      if (ctx.headers?.get("x-bechedaw-account-type") !== "seller") {
+        return;
+      }
+
+      const userId = ctx.context.newSession?.user.id;
+
+      if (!userId || !ObjectId.isValid(userId)) {
+        return;
+      }
+
+      await authDatabase.collection("users").updateOne(
+        { _id: new ObjectId(userId) },
+        {
+          $set: {
+            role: "seller",
+            sellerStatus: "pending",
+            updatedAt: new Date(),
+          },
+        }
+      );
+    }),
   },
 });

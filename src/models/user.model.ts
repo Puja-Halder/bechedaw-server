@@ -1,18 +1,24 @@
-import mongoose, { Document, Schema } from "mongoose";
+
+import mongoose, { Schema, Types } from "mongoose";
 
 export type UserRole = "user" | "seller" | "admin";
 
-export type SellerStatus = "not-applied" | "pending" | "approved" | "rejected";
+export type SellerStatus =
+  | "not-applied"
+  | "pending"
+  | "approved"
+  | "rejected";
 
-export interface IUser extends Document {
+export interface IUser {
   name: string;
   email: string;
+  emailVerified: boolean;
   image?: string;
   phone?: string;
   role: UserRole;
   sellerStatus: SellerStatus;
   isBlocked: boolean;
-  wishlist: mongoose.Types.ObjectId[];
+  wishlist: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,13 +37,17 @@ const userSchema = new Schema<IUser>(
       lowercase: true,
       trim: true,
     },
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
     image: {
       type: String,
       default: "",
     },
     phone: {
       type: String,
-      default: "",
+      trim: true,
     },
     role: {
       type: String,
@@ -62,10 +72,11 @@ const userSchema = new Schema<IUser>(
   },
   {
     timestamps: true,
-    versionKey: false,
+    collection: "users",
   }
 );
 
-const User = mongoose.model<IUser>("User", userSchema);
+const User =
+  mongoose.models.User || mongoose.model<IUser>("User", userSchema);
 
 export default User;
