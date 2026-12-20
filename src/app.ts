@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -5,6 +6,7 @@ import morgan from "morgan";
 import { toNodeHandler } from "better-auth/node";
 import { env } from "./config/env.js";
 import { auth } from "./config/auth.js";
+import sellerApplicationRoutes from "./routes/sellerApplication.routes.js";
 import notFound from "./middlewares/notFound.js";
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 
@@ -35,6 +37,8 @@ app.get("/api/health", (_req, res) => {
     environment: env.NODE_ENV,
   });
 });
+
+app.use("/api/seller-applications", sellerApplicationRoutes);
 
 app.use(notFound);
 app.use(globalErrorHandler);
