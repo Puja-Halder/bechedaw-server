@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -8,6 +7,9 @@ import { env } from "./config/env.js";
 import { auth } from "./config/auth.js";
 import sellerApplicationRoutes from "./routes/sellerApplication.routes.js";
 import adminSellerApplicationRoutes from "./routes/adminSellerApplication.routes.js";
+import listingRoutes from "./routes/listing.routes.js";
+import categoryRoutes from "./routes/category.routes.js";
+import imageUploadRoutes from "./routes/imageUpload.routes.js";
 import notFound from "./middlewares/notFound.js";
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 
@@ -40,9 +42,20 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/seller-applications", sellerApplicationRoutes);
-app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
+
+app.use(
+  "/api/admin/seller-applications",
+  adminSellerApplicationRoutes
+);
+
+app.use("/api/listings", listingRoutes);
+
+app.use("/api/categories", categoryRoutes);
+
+app.use("/api/uploads", imageUploadRoutes);
 
 app.use(notFound);
+
 app.use(globalErrorHandler);
 
 export default app;
