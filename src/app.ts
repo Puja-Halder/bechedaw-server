@@ -7,6 +7,7 @@ import { env } from "./config/env.js";
 import { auth } from "./config/auth.js";
 import sellerApplicationRoutes from "./routes/sellerApplication.routes.js";
 import adminSellerApplicationRoutes from "./routes/adminSellerApplication.routes.js";
+import adminListingRoutes from "./routes/adminListing.routes.js";
 import listingRoutes from "./routes/listing.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import imageUploadRoutes from "./routes/imageUpload.routes.js";
@@ -47,6 +48,8 @@ app.use(
   "/api/admin/seller-applications",
   adminSellerApplicationRoutes
 );
+
+app.use("/api/admin/listings", adminListingRoutes);
 
 app.use("/api/listings", listingRoutes);
 
