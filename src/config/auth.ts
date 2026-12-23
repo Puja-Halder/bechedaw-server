@@ -22,6 +22,16 @@ export const auth = betterAuth({
       httpOnly: true,
       partitioned: true,
     },
+    cookies: {
+      session_token: {
+        attributes: {
+          sameSite: "none",
+          secure: true,
+          httpOnly: true,
+          partitioned: true,
+        },
+      },
+    },
   },
 
   database: mongodbAdapter(authDatabase, {
