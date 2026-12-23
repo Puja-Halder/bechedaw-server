@@ -1,7 +1,9 @@
+
 import { Router } from "express";
 import {
   createListing,
   getListings,
+  getListingById,
   getFeatured,
   getSellerListings,
 } from "../controllers/listing.controller.js";
@@ -17,6 +19,8 @@ router.get("/featured", getFeatured);
 router.get("/my-listings", authenticate, getSellerListings);
 
 router.get("/", getListings);
+
+router.get("/:listingId", getListingById);
 
 router.post(
   "/",

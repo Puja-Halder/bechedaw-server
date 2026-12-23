@@ -1,7 +1,9 @@
+
 import { Request, Response, NextFunction } from "express";
 import {
   createListing as createListingService,
   getPublicListings,
+  getListingById as getListingByIdService,
   getFeaturedListings,
   getSellerListings as getSellerListingsService,
 } from "../services/listing.service.js";
@@ -38,6 +40,26 @@ const getListings = async (
       success: true,
       message: "Listings retrieved successfully",
       data: listings,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getListingById = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const listing = await getListingByIdService(
+      req.params.listingId as string
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Listing retrieved successfully.",
+      data: listing,
     });
   } catch (error) {
     next(error);
@@ -85,6 +107,7 @@ const getSellerListings = async (
 export {
   createListing,
   getListings,
+  getListingById,
   getFeatured,
   getSellerListings,
 };

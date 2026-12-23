@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 import Listing from "../models/listing.model.js";
 import Category from "../models/category.model.js";
@@ -69,6 +70,26 @@ const getPublicListings = async () => {
   return listings;
 };
 
+const getListingById = async (listingId: string) => {
+  if (!mongoose.Types.ObjectId.isValid(listingId)) {
+    throw new AppError("Invalid listing ID.", 400);
+  }
+
+  const listing = await Listing.findOne({
+    _id: listingId,
+    status: "approved",
+  })
+    .populate("category", "name slug")
+    .populate("seller", "name image")
+    .lean();
+
+  if (!listing) {
+    throw new AppError("Listing not found.", 404);
+  }
+
+  return listing;
+};
+
 const getFeaturedListings = async () => {
   const listings = await Listing.find({
     status: "approved",
@@ -97,6 +118,7 @@ const getSellerListings = async (sellerId: string) => {
 export {
   createListing,
   getPublicListings,
+  getListingById,
   getFeaturedListings,
   getSellerListings,
 };
