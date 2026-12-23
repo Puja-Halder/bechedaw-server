@@ -8,7 +8,7 @@ export type PaymentStatus =
   | "refunded";
 
 export interface IPayment extends Document {
-  order: mongoose.Types.ObjectId;
+  orders: mongoose.Types.ObjectId[];
   buyer: mongoose.Types.ObjectId;
   transactionId: string;
   amount: number;
@@ -23,10 +23,14 @@ export interface IPayment extends Document {
 
 const paymentSchema = new Schema<IPayment>(
   {
-    order: {
-      type: Schema.Types.ObjectId,
-      ref: "Order",
+    orders: {
+      type: [{ type: Schema.Types.ObjectId, ref: "Order" }],
       required: true,
+      validate: {
+        validator: (orders: mongoose.Types.ObjectId[]) =>
+          orders.length > 0,
+        message: "A payment must contain at least one order.",
+      },
     },
     buyer: {
       type: Schema.Types.ObjectId,
@@ -62,9 +66,7 @@ const paymentSchema = new Schema<IPayment>(
       type: Schema.Types.Mixed,
       default: {},
     },
-    verifiedAt: {
-      type: Date,
-    },
+    verifiedAt: Date,
   },
   {
     timestamps: true,
@@ -73,7 +75,7 @@ const paymentSchema = new Schema<IPayment>(
 );
 
 paymentSchema.index({ buyer: 1, createdAt: -1 });
-paymentSchema.index({ order: 1 });
+paymentSchema.index({ orders: 1 });
 
 const Payment = mongoose.model<IPayment>("Payment", paymentSchema);
 

@@ -15,10 +15,18 @@ const createOrder = async (
 
     const orders = await createOrderService(req.body, buyer.id);
 
+    const orderIds = (orders as any[]).map((order) =>
+      order._id.toString()
+    );
+
     res.status(201).json({
       success: true,
-      message: "Your orders have been created successfully.",
-      data: orders,
+      message:
+        "Your orders have been created successfully. Proceed to payment.",
+      data: {
+        orders,
+        orderIds,
+      },
     });
   } catch (error) {
     next(error);
