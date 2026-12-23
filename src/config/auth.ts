@@ -1,4 +1,3 @@
-
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { ObjectId } from "mongodb";
@@ -14,6 +13,16 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
 
   trustedOrigins: [env.CLIENT_URL],
+
+  advanced: {
+    useSecureCookies: true,
+    defaultCookieAttributes: {
+      sameSite: "none",
+      secure: true,
+      httpOnly: true,
+      partitioned: true,
+    },
+  },
 
   database: mongodbAdapter(authDatabase, {
     client: authMongoClient,
