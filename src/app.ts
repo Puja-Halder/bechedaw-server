@@ -11,6 +11,7 @@ import adminListingRoutes from "./routes/adminListing.routes.js";
 import listingRoutes from "./routes/listing.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import imageUploadRoutes from "./routes/imageUpload.routes.js";
+import orderRoutes from "./routes/order.routes.js";
 import notFound from "./middlewares/notFound.js";
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 
@@ -56,6 +57,8 @@ app.use("/api/listings", listingRoutes);
 app.use("/api/categories", categoryRoutes);
 
 app.use("/api/uploads", imageUploadRoutes);
+
+app.use("/api/orders", orderRoutes);
 
 app.use(notFound);
 

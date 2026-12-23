@@ -26,6 +26,8 @@ export interface IListing extends Document {
   };
   status: ListingStatus;
   rejectionReason?: string;
+  reservedBy?: mongoose.Types.ObjectId;
+  reservedUntil?: Date;
   views: number;
   isFeatured: boolean;
   createdAt: Date;
@@ -110,6 +112,13 @@ const listingSchema = new Schema<IListing>(
       type: String,
       default: "",
     },
+    reservedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+    },
+    reservedUntil: {
+      type: Date,
+    },
     views: {
       type: Number,
       default: 0,
@@ -131,6 +140,7 @@ listingSchema.index({ category: 1, status: 1 });
 listingSchema.index({ price: 1 });
 listingSchema.index({ createdAt: -1 });
 listingSchema.index({ seller: 1, status: 1 });
+listingSchema.index({ status: 1, reservedUntil: 1 });
 
 const Listing = mongoose.model<IListing>("Listing", listingSchema);
 
