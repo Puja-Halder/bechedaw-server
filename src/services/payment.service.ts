@@ -10,6 +10,69 @@ import {
   validateSSLCommerzPayment,
 } from "./sslcommerz.service.js";
 
+const releaseFailedPaymentReservations = async (
+  orderIds: string[],
+  buyerId: string,
+  paymentId?: string
+) => {
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const orders = await Order.find({
+        _id: { $in: orderIds },
+        buyer: buyerId,
+        paymentStatus: "pending",
+      }).session(session);
+
+      const listingIds = orders.flatMap((order) =>
+        order.items.map((item) => item.listing)
+      );
+
+      await Order.updateMany(
+        {
+          _id: { $in: orderIds },
+          buyer: buyerId,
+          paymentStatus: "pending",
+        },
+        {
+          $set: {
+            paymentStatus: "failed",
+            orderStatus: "cancelled",
+          },
+        },
+        { session }
+      );
+
+      if (listingIds.length) {
+        await Listing.updateMany(
+          {
+            _id: { $in: listingIds },
+            reservedBy: buyerId,
+          },
+          {
+            $unset: {
+              reservedBy: 1,
+              reservedUntil: 1,
+            },
+          },
+          { session }
+        );
+      }
+
+      if (paymentId) {
+        await Payment.updateOne(
+          { _id: paymentId, status: "pending" },
+          { $set: { status: "failed" } },
+          { session }
+        );
+      }
+    });
+  } finally {
+    await session.endSession();
+  }
+};
+
 export const initiatePayment = async (
   orderIds: string[],
   buyerId: string
@@ -53,17 +116,21 @@ export const initiatePayment = async (
     .slice(0, 12)
     .toUpperCase()}`;
 
-  const payment = await Payment.create({
-    orders: orders.map((order) => order._id),
-    buyer: buyer._id,
-    transactionId,
-    amount,
-    currency: "BDT",
-    paymentMethod: "sslcommerz",
-    status: "pending",
-  });
+  let paymentId: string | undefined;
 
   try {
+    const payment = await Payment.create({
+      orders: orders.map((order) => order._id),
+      buyer: buyer._id,
+      transactionId,
+      amount,
+      currency: "BDT",
+      paymentMethod: "sslcommerz",
+      status: "pending",
+    });
+
+    paymentId = payment._id.toString();
+
     const firstOrder = orders[0];
 
     const gatewayUrl = await createSSLCommerzSession({
@@ -83,9 +150,18 @@ export const initiatePayment = async (
       gatewayUrl,
     };
   } catch (error) {
-    await Payment.findByIdAndUpdate(payment._id, {
-      status: "failed",
-    });
+    try {
+      await releaseFailedPaymentReservations(
+        uniqueOrderIds,
+        buyerId,
+        paymentId
+      );
+    } catch (cleanupError) {
+      console.error(
+        "Failed to release reservations after payment initiation failure:",
+        cleanupError
+      );
+    }
 
     throw error;
   }
@@ -201,6 +277,10 @@ export const failPayment = async (
       payment.status = status;
       await payment.save({ session });
 
+      const orders = await Order.find({
+        _id: { $in: payment.orders },
+      }).session(session);
+
       await Order.updateMany(
         {
           _id: { $in: payment.orders },
@@ -215,14 +295,14 @@ export const failPayment = async (
         { session }
       );
 
+      const listingIds = orders.flatMap((order) =>
+        order.items.map((item) => item.listing)
+      );
+
       await Listing.updateMany(
         {
           reservedBy: payment.buyer,
-          _id: {
-            $in: (
-              await Order.find({ _id: { $in: payment.orders } }).session(session)
-            ).flatMap((order) => order.items.map((item) => item.listing)),
-          },
+          _id: { $in: listingIds },
         },
         {
           $unset: {
