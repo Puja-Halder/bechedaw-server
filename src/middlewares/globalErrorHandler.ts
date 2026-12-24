@@ -5,7 +5,7 @@ import { env } from "../config/env.js";
 
 const globalErrorHandler: ErrorRequestHandler = (
   error,
-  _req,
+  req,
   res,
   _next
 ) => {
@@ -32,12 +32,24 @@ const globalErrorHandler: ErrorRequestHandler = (
   const statusCode =
     error instanceof AppError ? error.statusCode : 500;
 
+  if (statusCode >= 500) {
+    console.error("Server Error:", {
+      method: req.method,
+      url: req.originalUrl,
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+  }
+
   const message =
     error instanceof AppError
       ? error.message
       : env.NODE_ENV === "production"
         ? "Internal server error"
-        : error.message || "Something went wrong";
+        : error instanceof Error
+          ? error.message
+          : "Something went wrong";
 
   res.status(statusCode).json({
     success: false,
