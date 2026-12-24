@@ -132,7 +132,7 @@ const askBechedawAssistant = async (
   }));
 
   const response = await genAI.models.generateContent({
-    model: "gemini-2.5-flash",
+    model: "gemini-3.5-flash-lite",
     contents: `
 You are Bechedaw Assistant, the shopping assistant for Bechedaw.com, a community marketplace in Bangladesh.
 
