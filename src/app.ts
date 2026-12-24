@@ -10,6 +10,7 @@ import categoryRoutes from "./routes/category.routes.js";
 import listingRoutes from "./routes/listing.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
+import uploadRoutes from "./routes/upload.routes.js";
 import sellerApplicationRoutes from "./routes/sellerApplication.routes.js";
 import adminSellerApplicationRoutes from "./routes/adminSellerApplication.routes.js";
 
@@ -18,27 +19,11 @@ import AppError from "./utils/appError.js";
 
 const app = express();
 
-app.use(
-  cors({
-    origin: env.CLIENT_URL,
-    credentials: true,
-  })
-);
-
+app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 app.use(helmet());
 app.use(morgan("dev"));
-
-app.use(
-  express.json({
-    limit: "10mb",
-  })
-);
-
-app.use(
-  express.urlencoded({
-    extended: true,
-  })
-);
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true }));
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
@@ -53,6 +38,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/listings", listingRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/uploads", uploadRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 
