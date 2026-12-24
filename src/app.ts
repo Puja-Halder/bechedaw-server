@@ -14,6 +14,7 @@ import uploadRoutes from "./routes/upload.routes.js";
 import sellerApplicationRoutes from "./routes/sellerApplication.routes.js";
 import adminSellerApplicationRoutes from "./routes/adminSellerApplication.routes.js";
 import adminListingRoutes from "./routes/adminListing.routes.js";
+import assistantRoutes from "./routes/assistant.routes.js";
 
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 import AppError from "./utils/appError.js";
@@ -43,6 +44,7 @@ app.use("/api/uploads", uploadRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 app.use("/api/admin/listings", adminListingRoutes);
+app.use("/api/assistant", assistantRoutes);
 
 app.use((req, _res, next) => {
   next(new AppError(`Route not found: ${req.originalUrl}`, 404));
