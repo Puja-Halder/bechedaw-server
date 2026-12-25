@@ -20,6 +20,8 @@ type CreateOrderData = {
   };
 };
 
+type SellerOrderStatus = "processing" | "shipped";
+
 const createOrder = async (data: CreateOrderData, buyerId: string) => {
   const session = await mongoose.startSession();
 
@@ -197,8 +199,128 @@ const getBuyerOrderById = async (orderId: string, buyerId: string) => {
   return order;
 };
 
+const getSellerOrders = async (sellerId: string) => {
+  return Order.find({ seller: sellerId })
+    .populate("buyer", "name image email")
+    .populate("items.listing", "title slug images status")
+    .sort({ createdAt: -1 })
+    .lean();
+};
+
+const updateSellerOrderStatus = async (
+  orderId: string,
+  sellerId: string,
+  status: SellerOrderStatus
+) => {
+  if (!mongoose.Types.ObjectId.isValid(orderId)) {
+    throw new AppError("Invalid order ID.", 400);
+  }
+
+  if (!["processing", "shipped"].includes(status)) {
+    throw new AppError("Invalid seller order status.", 400);
+  }
+
+  const order = await Order.findOne({
+    _id: orderId,
+    seller: sellerId,
+  });
+
+  if (!order) {
+    throw new AppError("Order not found.", 404);
+  }
+
+  if (order.paymentStatus !== "paid") {
+    throw new AppError(
+      "This order cannot be processed before payment is completed.",
+      400
+    );
+  }
+
+  const allowedTransitions: Record<string, string> = {
+    confirmed: "processing",
+    processing: "shipped",
+  };
+
+  if (allowedTransitions[order.orderStatus] !== status) {
+    throw new AppError(
+      `Cannot change order status from ${order.orderStatus} to ${status}.`,
+      400
+    );
+  }
+
+  const updatedOrder = await Order.findOneAndUpdate(
+    {
+      _id: orderId,
+      seller: sellerId,
+      paymentStatus: "paid",
+      orderStatus: order.orderStatus,
+    },
+    {
+      $set: {
+        orderStatus: status,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  )
+    .populate("buyer", "name image email")
+    .populate("items.listing", "title slug images status");
+
+  if (!updatedOrder) {
+    throw new AppError(
+      "The order was updated by another request. Please refresh and try again.",
+      409
+    );
+  }
+
+  return updatedOrder;
+};
+
+const confirmOrderDelivery = async (
+  orderId: string,
+  buyerId: string
+) => {
+  if (!mongoose.Types.ObjectId.isValid(orderId)) {
+    throw new AppError("Invalid order ID.", 400);
+  }
+
+  const updatedOrder = await Order.findOneAndUpdate(
+    {
+      _id: orderId,
+      buyer: buyerId,
+      paymentStatus: "paid",
+      orderStatus: "shipped",
+    },
+    {
+      $set: {
+        orderStatus: "delivered",
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  )
+    .populate("seller", "name image")
+    .populate("items.listing", "title slug images status");
+
+  if (!updatedOrder) {
+    throw new AppError(
+      "Order not found, not yet shipped, or not eligible for delivery confirmation.",
+      400
+    );
+  }
+
+  return updatedOrder;
+};
+
 export {
   createOrder,
   getBuyerOrders,
   getBuyerOrderById,
+  getSellerOrders,
+  updateSellerOrderStatus,
+  confirmOrderDelivery,
 };
