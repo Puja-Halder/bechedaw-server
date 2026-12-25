@@ -14,6 +14,7 @@ import uploadRoutes from "./routes/upload.routes.js";
 import sellerApplicationRoutes from "./routes/sellerApplication.routes.js";
 import adminSellerApplicationRoutes from "./routes/adminSellerApplication.routes.js";
 import adminListingRoutes from "./routes/adminListing.routes.js";
+import adminUserRoutes from "./routes/adminUser.routes.js";
 import assistantRoutes from "./routes/assistant.routes.js";
 
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
@@ -42,8 +43,11 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
+
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 app.use("/api/admin/listings", adminListingRoutes);
+app.use("/api/admin/users", adminUserRoutes);
+
 app.use("/api/assistant", assistantRoutes);
 
 app.use((req, _res, next) => {
