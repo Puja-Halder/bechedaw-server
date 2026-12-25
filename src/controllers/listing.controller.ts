@@ -3,6 +3,7 @@ import { Request, Response, NextFunction } from "express";
 import {
   createListing as createListingService,
   getPublicListings,
+  getCatalogListings,
   getListingById as getListingByIdService,
   getFeaturedListings,
   getSellerListings as getSellerListingsService,
@@ -39,6 +40,24 @@ const getListings = async (
     res.status(200).json({
       success: true,
       message: "Listings retrieved successfully",
+      data: listings,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getCatalog = async (
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const listings = await getCatalogListings();
+
+    res.status(200).json({
+      success: true,
+      message: "Product catalog retrieved successfully.",
       data: listings,
     });
   } catch (error) {
@@ -107,6 +126,7 @@ const getSellerListings = async (
 export {
   createListing,
   getListings,
+  getCatalog,
   getListingById,
   getFeatured,
   getSellerListings,

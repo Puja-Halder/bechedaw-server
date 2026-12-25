@@ -70,6 +70,18 @@ const getPublicListings = async () => {
   return listings;
 };
 
+const getCatalogListings = async () => {
+  const listings = await Listing.find({
+    status: { $in: ["approved", "sold"] },
+  })
+    .populate("category", "name slug")
+    .populate("seller", "name image")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return listings;
+};
+
 const getListingById = async (listingId: string) => {
   if (!mongoose.Types.ObjectId.isValid(listingId)) {
     throw new AppError("Invalid listing ID.", 400);
@@ -77,7 +89,7 @@ const getListingById = async (listingId: string) => {
 
   const listing = await Listing.findOne({
     _id: listingId,
-    status: "approved",
+    status: { $in: ["approved", "sold"] },
   })
     .populate("category", "name slug")
     .populate("seller", "name image")
@@ -118,6 +130,7 @@ const getSellerListings = async (sellerId: string) => {
 export {
   createListing,
   getPublicListings,
+  getCatalogListings,
   getListingById,
   getFeaturedListings,
   getSellerListings,

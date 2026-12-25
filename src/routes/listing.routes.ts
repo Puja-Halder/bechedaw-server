@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   createListing,
   getListings,
+  getCatalog,
   getListingById,
   getFeatured,
   getSellerListings,
@@ -17,6 +18,8 @@ const router = Router();
 router.get("/featured", getFeatured);
 
 router.get("/my-listings", authenticate, getSellerListings);
+
+router.get("/catalog", getCatalog);
 
 router.get("/", getListings);
 
