@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import { toNodeHandler } from "better-auth/node";
+
 import { auth } from "./config/auth.js";
 import { env } from "./config/env.js";
 
@@ -16,6 +17,8 @@ import adminSellerApplicationRoutes from "./routes/adminSellerApplication.routes
 import adminListingRoutes from "./routes/adminListing.routes.js";
 import adminUserRoutes from "./routes/adminUser.routes.js";
 import assistantRoutes from "./routes/assistant.routes.js";
+import reviewRoutes from "./routes/review.routes.js";
+import adminReviewRoutes from "./routes/adminReview.routes.js";
 
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 import AppError from "./utils/appError.js";
@@ -43,10 +46,12 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/seller-applications", sellerApplicationRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 app.use("/api/admin/listings", adminListingRoutes);
 app.use("/api/admin/users", adminUserRoutes);
+app.use("/api/admin/reviews", adminReviewRoutes);
 
 app.use("/api/assistant", assistantRoutes);
 
