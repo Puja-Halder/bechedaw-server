@@ -1,9 +1,13 @@
+
 import { Request, Response, NextFunction } from "express";
 import {
   initiatePayment,
   processPaymentCallback,
   failPayment,
 } from "../services/payment.service.js";
+
+const getClientUrl = () =>
+  (process.env.CLIENT_URL || "").replace(/\/$/, "");
 
 const createPayment = async (
   req: Request,
@@ -35,14 +39,14 @@ const paymentSuccess = async (
     const validationId = String(req.body.val_id || "");
 
     if (!transactionId || !validationId) {
-      res.redirect(`${process.env.CLIENT_URL}/payment/failed`);
+      res.redirect(`${getClientUrl()}/payment/failed`);
       return;
     }
 
     await processPaymentCallback(transactionId, validationId);
 
     res.redirect(
-      `${process.env.CLIENT_URL}/payment/success?transactionId=${encodeURIComponent(
+      `${getClientUrl()}/payment/success?transactionId=${encodeURIComponent(
         transactionId
       )}`
     );
@@ -53,51 +57,84 @@ const paymentSuccess = async (
 
 const paymentFail = async (
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction
 ): Promise<void> => {
-  const transactionId = String(req.body.tran_id || "");
+  try {
+    const transactionId = String(req.body.tran_id || "");
 
-  if (transactionId) {
-    await failPayment(transactionId, "failed");
+    if (transactionId) {
+      const result = await failPayment(transactionId, "failed");
+
+      if (result === "success") {
+        res.redirect(
+          `${getClientUrl()}/payment/success?transactionId=${encodeURIComponent(
+            transactionId
+          )}`
+        );
+        return;
+      }
+    }
+
+    res.redirect(`${getClientUrl()}/payment/failed`);
+  } catch (error) {
+    next(error);
   }
-
-  res.redirect(`${process.env.CLIENT_URL}/payment/failed`);
 };
 
 const paymentCancel = async (
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction
 ): Promise<void> => {
-  const transactionId = String(req.body.tran_id || "");
+  try {
+    const transactionId = String(req.body.tran_id || "");
 
-  if (transactionId) {
-    await failPayment(transactionId, "cancelled");
+    if (transactionId) {
+      const result = await failPayment(transactionId, "cancelled");
+
+      if (result === "success") {
+        res.redirect(
+          `${getClientUrl()}/payment/success?transactionId=${encodeURIComponent(
+            transactionId
+          )}`
+        );
+        return;
+      }
+    }
+
+    res.redirect(`${getClientUrl()}/payment/cancelled`);
+  } catch (error) {
+    next(error);
   }
-
-  res.redirect(`${process.env.CLIENT_URL}/payment/cancelled`);
 };
 
 const paymentIPN = async (
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction
 ): Promise<void> => {
-  const transactionId = String(req.body.tran_id || "");
-  const validationId = String(req.body.val_id || "");
+  try {
+    const transactionId = String(req.body.tran_id || "");
+    const validationId = String(req.body.val_id || "");
 
-  if (!transactionId || !validationId) {
-    res.status(400).json({
-      success: false,
-      message: "Invalid IPN payload.",
+    if (!transactionId || !validationId) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid IPN payload.",
+      });
+      return;
+    }
+
+    await processPaymentCallback(transactionId, validationId);
+
+    res.status(200).json({
+      success: true,
+      message: "IPN processed successfully.",
     });
-    return;
+  } catch (error) {
+    next(error);
   }
-
-  await processPaymentCallback(transactionId, validationId);
-
-  res.status(200).json({
-    success: true,
-    message: "IPN processed successfully.",
-  });
 };
 
 export {

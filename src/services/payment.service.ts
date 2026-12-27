@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 import { randomUUID } from "crypto";
 import Payment from "../models/payment.model.js";
@@ -8,6 +9,7 @@ import AppError from "../utils/appError.js";
 import {
   createSSLCommerzSession,
   validateSSLCommerzPayment,
+  querySSLCommerzTransaction,
 } from "./sslcommerz.service.js";
 
 const releaseFailedPaymentReservations = async (
@@ -262,28 +264,97 @@ export const processPaymentCallback = async (
 
 export const failPayment = async (
   transactionId: string,
-  status: "failed" | "cancelled"
-) => {
+  requestedStatus: "failed" | "cancelled"
+): Promise<"success" | "failed" | "pending" | "not_found"> => {
+  const payment = await Payment.findOne({ transactionId });
+
+  if (!payment) {
+    return "not_found";
+  }
+
+  if (payment.status === "success") {
+    return "success";
+  }
+
+  if (payment.status === "failed" || payment.status === "cancelled") {
+    return "failed";
+  }
+
+  const gatewayTransaction =
+    await querySSLCommerzTransaction(transactionId);
+
+  if (
+    gatewayTransaction.tran_id !== payment.transactionId ||
+    gatewayTransaction.currency !== payment.currency ||
+    Number(gatewayTransaction.amount) !== payment.amount
+  ) {
+    throw new AppError(
+      "SSLCommerz transaction details do not match our payment record.",
+      400
+    );
+  }
+
+  if (
+    gatewayTransaction.status === "VALID" ||
+    gatewayTransaction.status === "VALIDATED"
+  ) {
+    if (!gatewayTransaction.val_id) {
+      throw new AppError(
+        "SSLCommerz did not provide a validation ID.",
+        502
+      );
+    }
+
+    await processPaymentCallback(
+      transactionId,
+      gatewayTransaction.val_id
+    );
+
+    return "success";
+  }
+
+  if (gatewayTransaction.status === "PENDING") {
+    return "pending";
+  }
+
+  if (gatewayTransaction.status !== "FAILED") {
+    throw new AppError(
+      "SSLCommerz returned an unsupported transaction status.",
+      502
+    );
+  }
+
   const session = await mongoose.startSession();
 
   try {
     await session.withTransaction(async () => {
-      const payment = await Payment.findOne({ transactionId }).session(session);
+      const currentPayment = await Payment.findById(payment._id).session(session);
 
-      if (!payment || payment.status === "success") {
+      if (!currentPayment) {
+        throw new AppError("Payment not found.", 404);
+      }
+
+      if (currentPayment.status === "success") {
         return;
       }
 
-      payment.status = status;
-      await payment.save({ session });
+      if (
+        currentPayment.status === "failed" ||
+        currentPayment.status === "cancelled"
+      ) {
+        return;
+      }
 
       const orders = await Order.find({
-        _id: { $in: payment.orders },
+        _id: { $in: currentPayment.orders },
+        buyer: currentPayment.buyer,
+        paymentStatus: "pending",
       }).session(session);
 
       await Order.updateMany(
         {
-          _id: { $in: payment.orders },
+          _id: { $in: currentPayment.orders },
+          buyer: currentPayment.buyer,
           paymentStatus: "pending",
         },
         {
@@ -299,20 +370,34 @@ export const failPayment = async (
         order.items.map((item) => item.listing)
       );
 
-      await Listing.updateMany(
-        {
-          reservedBy: payment.buyer,
-          _id: { $in: listingIds },
-        },
-        {
-          $unset: {
-            reservedBy: 1,
-            reservedUntil: 1,
+      if (listingIds.length) {
+        await Listing.updateMany(
+          {
+            _id: { $in: listingIds },
+            reservedBy: currentPayment.buyer,
           },
-        },
-        { session }
-      );
+          {
+            $unset: {
+              reservedBy: 1,
+              reservedUntil: 1,
+            },
+          },
+          { session }
+        );
+      }
+
+      currentPayment.status = requestedStatus;
+      currentPayment.gatewayResponse = gatewayTransaction;
+      await currentPayment.save({ session });
     });
+
+    const updatedPayment = await Payment.findById(payment._id);
+
+    if (updatedPayment?.status === "success") {
+      return "success";
+    }
+
+    return "failed";
   } finally {
     await session.endSession();
   }

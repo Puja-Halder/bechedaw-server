@@ -1,3 +1,4 @@
+
 import { env } from "../config/env.js";
 import AppError from "../utils/appError.js";
 
@@ -11,6 +12,11 @@ const getValidationUrl = () =>
     ? "https://securepay.sslcommerz.com/validator/api/validationserverAPI.php"
     : "https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php";
 
+const getTransactionQueryUrl = () =>
+  env.SSLCOMMERZ_IS_LIVE
+    ? "https://securepay.sslcommerz.com/validator/api/merchantTransIDvalidationAPI.php"
+    : "https://sandbox.sslcommerz.com/validator/api/merchantTransIDvalidationAPI.php";
+
 type PaymentSessionData = {
   transactionId: string;
   amount: number;
@@ -21,6 +27,16 @@ type PaymentSessionData = {
   district: string;
 };
 
+export type SSLCommerzTransactionQuery = {
+  APIConnect?: string;
+  status: string;
+  tran_id: string;
+  amount: string;
+  currency: string;
+  val_id?: string;
+  risk_level?: string;
+};
+
 export const createSSLCommerzSession = async (
   data: PaymentSessionData
 ) => {
@@ -28,7 +44,6 @@ export const createSSLCommerzSession = async (
     throw new AppError("SSLCommerz credentials are not configured.", 500);
   }
 
-  const clientUrl = env.CLIENT_URL;
   const serverUrl = env.BETTER_AUTH_URL;
 
   const formData = new URLSearchParams({
@@ -102,4 +117,60 @@ export const validateSSLCommerzPayment = async (validationId: string) => {
     currency: string;
     risk_level?: string;
   }>;
+};
+
+export const querySSLCommerzTransaction = async (
+  transactionId: string
+): Promise<SSLCommerzTransactionQuery> => {
+  if (!env.SSLCOMMERZ_STORE_ID || !env.SSLCOMMERZ_STORE_PASSWORD) {
+    throw new AppError("SSLCommerz credentials are not configured.", 500);
+  }
+
+  const params = new URLSearchParams({
+    tran_id: transactionId,
+    store_id: env.SSLCOMMERZ_STORE_ID,
+    store_passwd: env.SSLCOMMERZ_STORE_PASSWORD,
+    format: "json",
+  });
+
+  const response = await fetch(
+    `${getTransactionQueryUrl()}?${params.toString()}`
+  );
+
+  if (!response.ok) {
+    throw new AppError("Unable to query SSLCommerz transaction.", 502);
+  }
+
+  const result: unknown = await response.json();
+
+  if (
+    typeof result !== "object" ||
+    result === null ||
+    !("status" in result) ||
+    !("tran_id" in result) ||
+    !("amount" in result) ||
+    !("currency" in result)
+  ) {
+    throw new AppError("Invalid SSLCommerz transaction response.", 502);
+  }
+
+  const transaction = result as SSLCommerzTransactionQuery;
+
+  if (
+    typeof transaction.status !== "string" ||
+    typeof transaction.tran_id !== "string" ||
+    typeof transaction.amount !== "string" ||
+    typeof transaction.currency !== "string"
+  ) {
+    throw new AppError("Invalid SSLCommerz transaction response.", 502);
+  }
+
+  if (
+    transaction.APIConnect &&
+    transaction.APIConnect !== "DONE"
+  ) {
+    throw new AppError("SSLCommerz transaction query was not authenticated.", 502);
+  }
+
+  return transaction;
 };
