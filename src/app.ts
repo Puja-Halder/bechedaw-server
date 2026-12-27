@@ -16,6 +16,7 @@ import sellerApplicationRoutes from "./routes/sellerApplication.routes.js";
 import adminSellerApplicationRoutes from "./routes/adminSellerApplication.routes.js";
 import adminListingRoutes from "./routes/adminListing.routes.js";
 import adminUserRoutes from "./routes/adminUser.routes.js";
+import adminAnalyticsRoutes from "./routes/adminAnalytics.routes.js";
 import assistantRoutes from "./routes/assistant.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
 import adminReviewRoutes from "./routes/adminReview.routes.js";
@@ -52,6 +53,7 @@ app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 app.use("/api/admin/listings", adminListingRoutes);
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/reviews", adminReviewRoutes);
+app.use("/api/admin/analytics", adminAnalyticsRoutes);
 
 app.use("/api/assistant", assistantRoutes);
 
